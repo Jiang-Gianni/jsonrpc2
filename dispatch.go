@@ -6,7 +6,6 @@ package jsonrpc2
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sync/atomic"
 )
 
@@ -105,13 +104,10 @@ func (c *conn) runHandler(ir *incomingRequest, bc *batchCollector) {
 		if r := recover(); r != nil {
 			// A handler panic is a request-scoped failure, not a process-wide one:
 			// answer an unanswered call with an internal error so the caller (and
-			// any batch flush awaiting this member) is not left hanging, then fail
-			// the connection so the panic is surfaced rather than silently
-			// swallowed.
+			// any batch flush awaiting this member) is not left hanging
 			if ir.isCall && ir.replied.done.CompareAndSwap(false, true) {
 				_ = c.sendResponse(ir, ir.id, bc, nil, Errorf(InternalError, "jsonrpc2: handler panicked: %v", r))
 			}
-			c.fail(fmt.Errorf("jsonrpc2: handler for %q panicked: %v", ir.request.method, r))
 		}
 	}()
 
